@@ -1,0 +1,5 @@
+{
+    "r.linting.enable": true,
+    "r.linting.trailingBlankLines": false,
+    "r.linting.trailingWhitespace": false
+}

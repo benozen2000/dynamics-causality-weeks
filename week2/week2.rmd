@@ -1,0 +1,87 @@
+---
+output:
+  reprex::reprex_document:
+    venue: "gh"
+    advertise: FALSE
+    session_info: TRUE
+    style: TRUE
+    comment: "#;-)"
+    tidyverse_quiet: FALSE
+    std_out_err: TRUE
+
+knit: reprex::reprex_render
+---
+
+
+```{r}
+packages <- c("scatterplot3d", "MASS", "KernSmooth", "rgl", "ggplot2", "patchwork", "httpgd", "tableone", "MatchIt", "survey") 
+
+# Function to install packages if they are not already installed
+install_if_missing <- function(pkgs) {
+  # find which packages are not installed
+  missing_pkgs <- pkgs[!sapply(pkgs, requireNamespace, quietly = TRUE)]
+  if (length(missing_pkgs) > 0) {
+    # try to install missing packages but don't stop on failure
+    tryCatch(
+      install.packages(missing_pkgs, dependencies = TRUE),
+      error = function(e) message("Some packages could not be installed: ", paste(missing_pkgs, collapse = ", "))
+    )
+  }
+  # load only packages that are available
+  available <- pkgs[sapply(pkgs, requireNamespace, quietly = TRUE)]
+  invisible(lapply(available, library, character.only = TRUE))
+}
+
+install_if_missing(packages)
+```
+
+```{r}
+#Import .dat file called schafer and kang data with the file path
+#"C:\Users\Kaan\Desktop\Dynamics And Causalıty\week1\SchaferKangData.dat"
+schafer_kang_data <- read.table("C:/Users/Kaan/Desktop/Dynamics And Causalıty/week1/SchaferKangData.dat", header = TRUE)
+head(schafer_kang_data)
+```
+
+```{r}
+#Compare the means between the groups on the outcome variable (see Equation (5) in S&K; use for instance t.test() in R).
+tt1 <- t.test(DISTR.2 ~ DIET, data = schafer_kang_data)
+tt1
+```
+
+```{r}
+#Determine the normalized difference between the girls who did diet versus the girls who did not diet on the first covariate, that is: DISTR.1 (emotional distress at wave 1).
+
+# Calculate means for each group
+mean_diet_1 <- mean(schafer_kang_data$DISTR.1[schafer_kang_data$DIET == 1], na.rm = TRUE)
+mean_diet_0 <- mean(schafer_kang_data$DISTR.1[schafer_kang_data$DIET == 0], na.rm = TRUE)
+
+# Calculate variances for each group
+var_diet_1 <- var(schafer_kang_data$DISTR.1[schafer_kang_data$DIET == 1], na.rm = TRUE)
+var_diet_0 <- var(schafer_kang_data$DISTR.1[schafer_kang_data$DIET == 0], na.rm = TRUE)
+
+# Calculate normalized difference
+numerator <- mean_diet_1 - mean_diet_0
+denominator <- sqrt((var_diet_1 + var_diet_0) / 2)
+normalized_diff <- numerator / denominator
+
+cat("Mean DISTR.1 for DIET = 1:", mean_diet_1, "\n")
+cat("Mean DISTR.1 for DIET = 0:", mean_diet_0, "\n")
+cat("Variance DISTR.1 for DIET = 1:", var_diet_1, "\n")
+cat("Variance DISTR.1 for DIET = 0:", var_diet_0, "\n")
+cat("\nNormalized Difference (ΔZ):", normalized_diff, "\n")
+```
+
+```{r}
+table1 <- CreateTableOne(vars=c("DISTR.1","BLACK", "NBHISP", "GRADE",
+                      "SLFHLTH", "SLFWGHT", "WORKHARD", "GOODQUAL", 
+                          "PHYSFIT", "PROUD", "LIKESLF", "ACCEPTED", 
+                      "FEELLOVD"), strata="DIET", data=schafer_kang_data, 
+                        test=FALSE)
+print(table1, smd=TRUE)
+```
+
+```{r}
+#Run the ANCOVA model (for instance using the function glm() in R), and interpret the results.
+ancova_model <- glm(DISTR.2 ~ DIET + DISTR.1 + BLACK + NBHISP + GRADE + SLFHLTH + SLFWGHT + WORKHARD + GOODQUAL + PHYSFIT + PROUD + LIKESLF + ACCEPTED + FEELLOVD, data = schafer_kang_data, family = gaussian)
+summary(ancova_model)
+```
